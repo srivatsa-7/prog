@@ -1,0 +1,67 @@
+
+name: Trivy Security Scan
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Trivy Filesystem Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout source code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Run Trivy security scan
+      - name: Trivy Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: json
+          output: trivy-report.json
+          exit-code: '0'
+          ignore-unfixed: true
+
+      # Upload scan report
+      - name: Upload Trivy Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy-report.json
+          retention-days: 30
+
+  report:
+    name: Generate Security Report
+    needs: scan
+    runs-on: ubuntu-latest
+
+    steps:
+      # Download Trivy report
+      - name: Download Trivy Report
+        uses: actions/download-artifact@v4
+        with:
+          name: trivy-report
+          path: .
+
+      # Display report
+      - name: Display Security Report
+        run: cat trivy-report.json
+
+      # Upload final security report
+      - name: Upload Security Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Security-Report
+          path: trivy-report.json
+          retention-days: 30
